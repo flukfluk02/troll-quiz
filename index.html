@@ -13,6 +13,7 @@
             --text-muted: #8b949e;
             --accent: #58a6ff;
             --danger: #f85149;
+            --warning: #d29922;
             --success: #2ea043;
         }
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
@@ -45,6 +46,8 @@
             margin-bottom: 20px;
             font-size: 0.9rem;
             color: var(--text-muted);
+            gap: 10px;
+            flex-wrap: wrap;
         }
         .badge {
             background-color: #21262d;
@@ -54,9 +57,39 @@
             color: var(--accent);
             font-weight: bold;
         }
+        .hearts {
+            color: var(--danger);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+        }
+        h1 { margin-top: 0; font-size: 1.8rem; color: var(--text-main); }
         h2 { margin-top: 0; font-size: 1.4rem; line-height: 1.5; min-height: 70px; }
+        .subtitle { color: var(--text-muted); margin-bottom: 25px; font-size: 0.95rem; }
+        
+        /* ปุ่มเลือกโหมด */
+        .mode-list { display: grid; gap: 15px; text-align: left; }
+        .mode-btn {
+            background-color: #21262d;
+            border: 1px solid var(--border-color);
+            padding: 16px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 100%;
+        }
+        .mode-btn:hover { background-color: #30363d; transform: translateY(-2px); }
+        .mode-btn.pro:hover { border-color: var(--danger); }
+        .mode-btn.normal:hover { border-color: var(--accent); }
+        .mode-btn.chicken:hover { border-color: var(--warning); }
+        .mode-title { font-size: 1.15rem; font-weight: bold; }
+        .mode-desc { font-size: 0.85rem; color: var(--text-muted); }
+
+        /* ตัวเลือกคำตอบ */
         .options { display: grid; gap: 12px; margin-top: 25px; }
-        button {
+        button.opt-btn {
             background-color: #21262d;
             color: var(--text-main);
             border: 1px solid var(--border-color);
@@ -66,75 +99,132 @@
             cursor: pointer;
             transition: all 0.15s ease;
         }
-        button:hover {
+        button.opt-btn:hover {
             background-color: #30363d;
             border-color: var(--accent);
             transform: translateY(-2px);
         }
-        button:active { transform: translateY(0); }
+        button.opt-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            border-color: var(--danger);
+            text-decoration: line-through;
+        }
+
+        /* กล่องแจ้งเตือนในข้อ (สำหรับโหมดธรรมดาและโหมดไก่) */
+        .inline-alert {
+            margin-top: 18px;
+            padding: 12px;
+            border-radius: 8px;
+            background-color: rgba(248, 81, 73, 0.15);
+            border: 1px solid var(--danger);
+            color: #ffa657;
+            font-weight: bold;
+            font-size: 1.05rem;
+            display: none;
+        }
         
-        /* หน้าจอตอนตอบผิด */
+        /* หน้าจอตอนเกมโอเวอร์ */
         .roast-box { display: none; }
-        .roast-title { color: var(--danger); font-size: 2rem; margin-bottom: 10px; }
-        .roast-msg { font-size: 1.2rem; margin-bottom: 25px; color: #ffa657; }
-        .btn-restart {
+        .roast-title { color: var(--danger); font-size: 1.8rem; margin-bottom: 10px; }
+        .roast-msg { font-size: 1.15rem; margin-bottom: 25px; color: #ffa657; line-height: 1.5; }
+        
+        /* ปุ่มทั่วไป */
+        .btn-action {
             background-color: var(--danger);
             color: white;
             border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
             font-weight: bold;
+            cursor: pointer;
             width: 100%;
+            margin-top: 10px;
         }
-        .btn-restart:hover { background-color: #da3633; border-color: transparent; }
+        .btn-action:hover { background-color: #da3633; }
+        .btn-secondary {
+            background-color: #21262d;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn-secondary:hover { background-color: #30363d; }
 
         /* หน้าจอตอนชนะ */
         .win-box { display: none; }
-        .win-title { color: var(--success); font-size: 2rem; }
+        .win-title { color: var(--success); font-size: 1.8rem; margin-bottom: 10px; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <!-- หน้าเล่นเกม -->
-    <div id="quiz-box">
+    <!-- 1. หน้าเลือกโหมด -->
+    <div id="menu-box">
+        <h1>🧠 แบบทดสอบวัดระดับสมอง</h1>
+        <p class="subtitle">เลือกโหมดที่เหมาะกับสภาพสติปัญญาของคุณตอนนี้</p>
+        <div class="mode-list">
+            <button class="mode-btn pro" onclick="startGame('pro')">
+                <span class="mode-title" style="color: #f85149;">🔥 โหมดคนเก่ง</span>
+                <span class="mode-desc">เรียงข้อ 1–100 ห้ามพลาดแม้แต่ข้อเดียว ผิดปุ๊บด่าแล้วเริ่มข้อ 1 ใหม่</span>
+            </button>
+            <button class="mode-btn normal" onclick="startGame('normal')">
+                <span class="mode-title" style="color: #58a6ff;">🛡️ โหมดธรรมดา</span>
+                <span class="mode-desc">สุ่มข้อทั้ง 100 ข้อ ให้โอกาสผิดได้ 3 ครั้ง (พลาดครั้งที่ 4 จบเกม)</span>
+            </button>
+            <button class="mode-btn chicken" onclick="startGame('chicken')">
+                <span class="mode-title" style="color: #d29922;">🐥 โหมดไก่</span>
+                <span class="mode-desc">สุ่มข้อทั้ง 100 ข้อ ผิดก็กดใหม่จนกว่าจะถูก ผิดครบ 3 รอบระบบอุ้มข้ามข้อให้</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. หน้าเล่นเกม -->
+    <div id="quiz-box" style="display: none;">
         <div class="header">
-            <span>โหมด: ห้ามพลาดแม้แต่ข้อเดียว</span>
+            <span id="mode-label">โหมด: -</span>
+            <span id="lives-display" class="hearts"></span>
             <span class="badge" id="progress">ข้อที่ 1 / 100</span>
         </div>
         <h2 id="question-text">กำลังโหลดคำถาม...</h2>
         <div class="options" id="options-container"></div>
+        <div id="inline-alert" class="inline-alert"></div>
     </div>
 
-    <!-- หน้าโดนด่า -->
+    <!-- 3. หน้าโดนด่า (เกมโอเวอร์) -->
     <div id="roast-box" class="roast-box">
-        <div class="roast-title">💀 ตอบผิด! กลับไปเริ่ม 1 ใหม่ 💀</div>
+        <div class="roast-title" id="roast-header">💀 ตอบผิด! 💀</div>
         <p class="roast-msg" id="roast-text"></p>
-        <button class="btn-restart" onclick="restartGame()">ยอมรับชะตากรรม (เริ่มข้อ 1 ใหม่)</button>
+        <button class="btn-action" onclick="restartCurrentMode()">เล่นโหมดนี้ใหม่อีกรอบ</button>
+        <button class="btn-secondary" onclick="backToMenu()">เปลี่ยนโหมด (กลับหน้าแรก)</button>
     </div>
 
-    <!-- หน้าชนะ (เผื่อมีคนบ้ากดถึง 100) -->
+    <!-- 4. หน้าชนะ -->
     <div id="win-box" class="win-box">
-        <div class="win-title">🎉 ยินดีด้วย คุณว่างงานมาก!</div>
-        <p>คุณผ่านครบ 100 ข้อโดยไม่สติแตกไปซะก่อน เอาโล่ความอดทนไปเลย</p>
-        <button onclick="restartGame()">เล่นอีกรอบมั้ยล่ะ?</button>
+        <div class="win-title">🎉 จบครบ 100 ข้อแล้ว!</div>
+        <p id="win-summary" style="color: var(--text-main); line-height: 1.6; margin-bottom: 20px;"></p>
+        <button class="btn-action" style="background-color: var(--success);" onclick="backToMenu()">กลับไปเลือกโหมดอื่น</button>
     </div>
 </div>
 
 <script>
-    // คลังคำด่าแบบสุ่มเวลาตอบผิด
     const roasts = [
         "สมองมีไว้คั่นหูเหรอครับ? ข้อแค่นี้ยังผิด!",
         "กลับไปกินนมแล้วนอนซะนะ อย่าเพิ่งมาเล่น",
         "นิ้วเบียด หรือสมองเบลอ เอาดีๆ",
-        "ความพยายามอยู่ที่ไหน ความพ่ายแพ้อยู่ที่นี่แหละ กลับไปข้อ 1 ซะ!",
+        "ความพยายามอยู่ที่ไหน ความพ่ายแพ้อยู่ที่นี่แหละ!",
         "ไม่เป็นไรนะ คนเรามันโง่กันได้... แต่ไม่น่าโง่ข้อนี้",
-        "อ้าวเฮ้ย! ใกล้จะถึงไหนแล้วนะ? อ๋อ กลับไปเริ่ม 1 ใหม่จ้าาา",
         "กดมั่วใช่มั้ย สารภาพมาซะดีๆ",
         "IQ ติดลบหรือเปล่าเนี่ย ตอบแบบนี้ได้ไง",
-        "พักสายตาหน่อยมั้ย หรือพักสมองดี?",
-        "เสียใจด้วยนะ คุณไม่ได้ไปต่อ... กลับไปต่อแถวข้อ 1 ใหม่!"
+        "พักสายตาหน่อยมั้ย หรือพักสมองดี?"
     ];
 
-    // คำถามกวนๆ 30 ข้อตั้งต้น + ระบบเจนเนอเรตอีก 70 ข้อให้ครบ 100 ข้อแบบไม่ซ้ำ!
     const baseQuestions = [
         { q: "1 + 1 เท่ากับเท่าไหร่?", opts: ["2", "11", "แล้วแต่อารมณ์", "ถามทำไม"], a: 0 },
         { q: "ปุ่มไหนคือปุ่มที่ถูกต้อง?", opts: ["ปุ่มนี้แหละ", "ไม่ใช่ปุ่มนี้", "ปุ่มข้างล่าง", "ปุ่มข้างบน"], a: 0 },
@@ -158,32 +248,98 @@
         { q: "5 x 0 + 5 เท่ากับเท่าไหร่?", opts: ["0", "5", "25", "10"], a: 1 }
     ];
 
-    // สร้างคำถามเพิ่มให้ครบ 100 ข้ออัตโนมัติ (ผสมคำถามวัดสติ + คำถามหลอก)
-    const allQuestions = [...baseQuestions];
+    // สร้างคำถามต้นฉบับให้ครบ 100 ข้อ
+    const masterQuestions = [...baseQuestions];
     const trickTemplates = [
-        (num) => ({ q: `ตอนนี้คุณอยู่ข้อที่เท่าไหร่? (ห้ามแอบดูมุมขวาบน)`, opts: [`ข้อที่ ${num - 1}`, `ข้อที่ ${num}`, `ข้อที่ ${num + 1}`, "จำไม่ได้"], a: 1 }),
-        (num) => ({ q: `วัดสติข้อที่ ${num}: กดปุ่มที่มีคำว่า "ผ่าน"`, opts: ["ไม่ผ่าน", "ข้าม", "ผ่าน", "ยอมแพ้"], a: 2 }),
+        (num) => ({ q: `ตอนนี้คุณกำลังทำข้อที่เท่าไหร่? (ดูมุมขวาบนเอาเอง)`, opts: [`ข้อที่ ${num - 1}`, `ข้อที่ ${num}`, `ข้อที่ ${num + 1}`, "จำไม่ได้"], dynamicType: "current_num" }),
+        (num) => ({ q: `วัดสติ: กดปุ่มที่มีคำว่า "ผ่าน"`, opts: ["ไม่ผ่าน", "ข้าม", "ผ่าน", "ยอมแพ้"], a: 2 }),
         (num) => ({ q: `เบื่อหรือยัง? (ตอบให้ถูกใจคนสร้างเว็บ)`, opts: ["เบื่อมาก", "โคตรน่าเบื่อ", "สนุกสุดๆ เลยครับพี่", "ง่วง"], a: 2 }),
         (num) => ({ q: `คณิตศาสตร์คิดในใจ: ${num} + 10 - ${num} = ?`, opts: ["10", `${num}`, "0", "เครื่องคิดเลขอยู่ไหน"], a: 0 }),
         (num) => ({ q: `อย่ากดปุ่มแรก อย่ากดปุ่มสอง อย่ากดปุ่มสี่`, opts: ["ปุ่มแรก", "ปุ่มสอง", "ปุ่มสาม", "ปุ่มสี่"], a: 2 })
     ];
 
-    for (let i = allQuestions.length + 1; i <= 100; i++) {
+    for (let i = masterQuestions.length + 1; i <= 100; i++) {
         const template = trickTemplates[i % trickTemplates.length];
-        allQuestions.push(template(i));
+        masterQuestions.push(template(i));
     }
 
+    // ตัวแปรสถานะเกม
+    let currentMode = 'pro';
+    let activeQuestions = [];
     let currentIdx = 0;
+    let mistakesAllowed = 0;      // สำหรับโหมดธรรมดา (ผิดได้ 3 ครั้ง)
+    let wrongAttemptsInQ = 0;     // นับครั้งที่ผิดในข้อปัจจุบัน (สำหรับโหมดไก่)
+    let chickenSkippedCount = 0;  // นับจำนวนข้อที่โดนอุ้มข้ามในโหมดไก่
+    let isTransitioning = false;  // กันกดรัวตอนเปลี่ยนข้อ
+
+    // ฟังก์ชันสุ่มเรียงลำดับ Array (Fisher-Yates Shuffle)
+    function shuffleArray(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startGame(mode) {
+        currentMode = mode;
+        currentIdx = 0;
+        wrongAttemptsInQ = 0;
+        chickenSkippedCount = 0;
+        isTransitioning = false;
+
+        if (mode === 'pro') {
+            activeQuestions = [...masterQuestions];
+            document.getElementById("mode-label").innerText = "🔥 โหมดคนเก่ง";
+            document.getElementById("lives-display").innerText = "";
+        } else if (mode === 'normal') {
+            activeQuestions = shuffleArray(masterQuestions);
+            mistakesAllowed = 3;
+            document.getElementById("mode-label").innerText = "🛡️ โหมดธรรมดา";
+            updateHearts();
+        } else if (mode === 'chicken') {
+            activeQuestions = shuffleArray(masterQuestions);
+            document.getElementById("mode-label").innerText = "🐥 โหมดไก่";
+            document.getElementById("lives-display").innerText = "โหมดอมตะ (แต่โดนด่า)";
+        }
+
+        document.getElementById("menu-box").style.display = "none";
+        document.getElementById("roast-box").style.display = "none";
+        document.getElementById("win-box").style.display = "none";
+        document.getElementById("quiz-box").style.display = "block";
+        loadQuestion();
+    }
+
+    function updateHearts() {
+        // แสดงหัวใจ 4 ดวง (พลาดได้ 3 ครั้ง ดวงที่ 4 คือตาย)
+        const totalLives = mistakesAllowed + 1;
+        document.getElementById("lives-display").innerText = "❤️".repeat(totalLives);
+    }
 
     function loadQuestion() {
-        if (currentIdx >= allQuestions.length) {
-            document.getElementById("quiz-box").style.display = "none";
-            document.getElementById("win-box").style.display = "block";
+        if (currentIdx >= activeQuestions.length) {
+            showWinScreen();
             return;
         }
 
-        const qData = allQuestions[currentIdx];
-        document.getElementById("progress").innerText = `ข้อที่ ${currentIdx + 1} / 100`;
+        wrongAttemptsInQ = 0;
+        isTransitioning = false;
+        const alertBox = document.getElementById("inline-alert");
+        alertBox.style.display = "none";
+        alertBox.innerText = "";
+
+        const displayNum = currentIdx + 1;
+        const qData = { ...activeQuestions[currentIdx] };
+
+        // ปรับตัวเลือกแบบไดนามิกสำหรับคำถามที่ถามเลขข้อปัจจุบัน (เผื่อโดนสุ่มไปอยู่ข้ออื่น)
+        if (qData.dynamicType === "current_num") {
+            qData.opts = [`ข้อที่ ${displayNum - 1}`, `ข้อที่ ${displayNum}`, `ข้อที่ ${displayNum + 1}`, "จำไม่ได้"];
+            qData.a = 1;
+            activeQuestions[currentIdx].a = 1;
+        }
+
+        document.getElementById("progress").innerText = `ข้อที่ ${displayNum} / 100`;
         document.getElementById("question-text").innerText = qData.q;
 
         const optsContainer = document.getElementById("options-container");
@@ -191,36 +347,98 @@
 
         qData.opts.forEach((optText, index) => {
             const btn = document.createElement("button");
+            btn.className = "opt-btn";
             btn.innerText = optText;
-            btn.onclick = () => checkAnswer(index);
+            btn.onclick = () => checkAnswer(index, btn);
             optsContainer.appendChild(btn);
         });
     }
 
-    function checkAnswer(selectedIndex) {
-        const correctIndex = allQuestions[currentIdx].a;
+    function checkAnswer(selectedIndex, btnElement) {
+        if (isTransitioning) return;
+
+        const correctIndex = activeQuestions[currentIdx].a;
+        const alertBox = document.getElementById("inline-alert");
+
         if (selectedIndex === correctIndex) {
+            // ตอบถูก -> ไปข้อต่อไป
             currentIdx++;
             loadQuestion();
-        } else {
-            // ตอบผิด -> โชว์หน้าด่า
+            return;
+        }
+
+        // --- กรณีตอบผิด แยกตามโหมด ---
+        if (currentMode === 'pro') {
+            // โหมดคนเก่ง: ตายทันที กลับไปเริ่ม 1 ใหม่
             document.getElementById("quiz-box").style.display = "none";
             document.getElementById("roast-box").style.display = "block";
+            document.getElementById("roast-header").innerText = "💀 ตอบผิด! กลับไปเริ่ม 1 ใหม่ 💀";
             const randomRoast = roasts[Math.floor(Math.random() * roasts.length)];
             document.getElementById("roast-text").innerText = `"${randomRoast}" (คุณตายที่ข้อ ${currentIdx + 1})`;
+        
+        } else if (currentMode === 'normal') {
+            // โหมดธรรมดา: ผิดได้ 3 ข้อ
+            if (mistakesAllowed > 0) {
+                mistakesAllowed--;
+                updateHearts();
+                btnElement.disabled = true;
+                const randomRoast = roasts[Math.floor(Math.random() * roasts.length)];
+                alertBox.style.display = "block";
+                alertBox.innerText = `❌ ผิด! ${randomRoast} (เหลือโควต้าผิดได้อีก ${mistakesAllowed} ครั้ง)`;
+            } else {
+                // โควต้าหมด -> เกมโอเวอร์
+                document.getElementById("quiz-box").style.display = "none";
+                document.getElementById("roast-box").style.display = "block";
+                document.getElementById("roast-header").innerText = "💀 โควต้าความโง่เต็มแล้ว! 💀";
+                document.getElementById("roast-text").innerText = `ผิดครบ 4 ครั้งจนได้! กลับไปเริ่มใหม่ตั้งแต่ต้นซะ (ไปได้ถึงข้อ ${currentIdx + 1})`;
+            }
+
+        } else if (currentMode === 'chicken') {
+            // โหมดไก่: ด่าไล่ระดับ 3 ครั้ง แล้วพาข้ามข้อ
+            wrongAttemptsInQ++;
+            btnElement.disabled = true;
+            alertBox.style.display = "block";
+
+            if (wrongAttemptsInQ === 1) {
+                alertBox.innerText = "🐥 ไก่ว่ะ ไปกดใหม่ เด็กน้อย";
+            } else if (wrongAttemptsInQ === 2) {
+                alertBox.innerText = "📖 อ่านหนังสือบ้างนะ";
+            } else if (wrongAttemptsInQ >= 3) {
+                isTransitioning = true;
+                chickenSkippedCount++;
+                alertBox.innerText = "🙄 เอาเหอะอ่อนชิบหาย... เดี๋ยวพาข้ามไปข้อต่อไปให้ก็ได้";
+                setTimeout(() => {
+                    currentIdx++;
+                    loadQuestion();
+                }, 1500);
+            }
         }
     }
 
-    function restartGame() {
-        currentIdx = 0;
-        document.getElementById("roast-box").style.display = "none";
-        document.getElementById("win-box").style.display = "none";
-        document.getElementById("quiz-box").style.display = "block";
-        loadQuestion();
+    function showWinScreen() {
+        document.getElementById("quiz-box").style.display = "none";
+        document.getElementById("win-box").style.display = "block";
+        const summary = document.getElementById("win-summary");
+
+        if (currentMode === 'pro') {
+            summary.innerText = "🔥 สุดยอด! คุณผ่าน 🔥โหมดคนเก่ง🔥 ครบ 100 ข้อโดยไม่ผิดเลยแม้แต่ข้อเดียว คารวะเลยครับ!";
+        } else if (currentMode === 'normal') {
+            summary.innerText = `🛡️ ผ่าน 🛡️โหมดธรรมดา🛡️ ครบ 100 ข้อเรียบร้อย (เหลือโควต้าผิดอีก ${mistakesAllowed} ครั้ง) เก่งใช้ได้!`;
+        } else if (currentMode === 'chicken') {
+            summary.innerText = `🐥 จบ 🐥โหมดไก่🐥 ครบ 100 ข้อแล้ว... แต่โดนระบบอุ้มข้ามข้อไปทั้งหมด ${chickenSkippedCount} ข้อนะ กลับไปฝึกมาใหม่!`;
+        }
     }
 
-    // เริ่มเกมครั้งแรก
-    loadQuestion();
+    function restartCurrentMode() {
+        startGame(currentMode);
+    }
+
+    function backToMenu() {
+        document.getElementById("quiz-box").style.display = "none";
+        document.getElementById("roast-box").style.display = "none";
+        document.getElementById("win-box").style.display = "none";
+        document.getElementById("menu-box").style.display = "block";
+    }
 </script>
 
 </body>
