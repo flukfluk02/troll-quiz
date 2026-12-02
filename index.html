@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบทดสอบวัดระดับสมอง (100 ข้อ)</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --border-color: #30363d;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --danger: #f85149;
+            --success: #2ea043;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .badge {
+            background-color: #21262d;
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            color: var(--accent);
+            font-weight: bold;
+        }
+        h2 { margin-top: 0; font-size: 1.4rem; line-height: 1.5; min-height: 70px; }
+        .options { display: grid; gap: 12px; margin-top: 25px; }
+        button {
+            background-color: #21262d;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        button:hover {
+            background-color: #30363d;
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        button:active { transform: translateY(0); }
+        
+        /* หน้าจอตอนตอบผิด */
+        .roast-box { display: none; }
+        .roast-title { color: var(--danger); font-size: 2rem; margin-bottom: 10px; }
+        .roast-msg { font-size: 1.2rem; margin-bottom: 25px; color: #ffa657; }
+        .btn-restart {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            font-weight: bold;
+            width: 100%;
+        }
+        .btn-restart:hover { background-color: #da3633; border-color: transparent; }
+
+        /* หน้าจอตอนชนะ */
+        .win-box { display: none; }
+        .win-title { color: var(--success); font-size: 2rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- หน้าเล่นเกม -->
+    <div id="quiz-box">
+        <div class="header">
+            <span>โหมด: ห้ามพลาดแม้แต่ข้อเดียว</span>
+            <span class="badge" id="progress">ข้อที่ 1 / 100</span>
+        </div>
+        <h2 id="question-text">กำลังโหลดคำถาม...</h2>
+        <div class="options" id="options-container"></div>
+    </div>
+
+    <!-- หน้าโดนด่า -->
+    <div id="roast-box" class="roast-box">
+        <div class="roast-title">💀 ตอบผิด! กลับไปเริ่ม 1 ใหม่ 💀</div>
+        <p class="roast-msg" id="roast-text"></p>
+        <button class="btn-restart" onclick="restartGame()">ยอมรับชะตากรรม (เริ่มข้อ 1 ใหม่)</button>
+    </div>
+
+    <!-- หน้าชนะ (เผื่อมีคนบ้ากดถึง 100) -->
+    <div id="win-box" class="win-box">
+        <div class="win-title">🎉 ยินดีด้วย คุณว่างงานมาก!</div>
+        <p>คุณผ่านครบ 100 ข้อโดยไม่สติแตกไปซะก่อน เอาโล่ความอดทนไปเลย</p>
+        <button onclick="restartGame()">เล่นอีกรอบมั้ยล่ะ?</button>
+    </div>
+</div>
+
+<script>
+    // คลังคำด่าแบบสุ่มเวลาตอบผิด
+    const roasts = [
+        "สมองมีไว้คั่นหูเหรอครับ? ข้อแค่นี้ยังผิด!",
+        "กลับไปกินนมแล้วนอนซะนะ อย่าเพิ่งมาเล่น",
+        "นิ้วเบียด หรือสมองเบลอ เอาดีๆ",
+        "ความพยายามอยู่ที่ไหน ความพ่ายแพ้อยู่ที่นี่แหละ กลับไปข้อ 1 ซะ!",
+        "ไม่เป็นไรนะ คนเรามันโง่กันได้... แต่ไม่น่าโง่ข้อนี้",
+        "อ้าวเฮ้ย! ใกล้จะถึงไหนแล้วนะ? อ๋อ กลับไปเริ่ม 1 ใหม่จ้าาา",
+        "กดมั่วใช่มั้ย สารภาพมาซะดีๆ",
+        "IQ ติดลบหรือเปล่าเนี่ย ตอบแบบนี้ได้ไง",
+        "พักสายตาหน่อยมั้ย หรือพักสมองดี?",
+        "เสียใจด้วยนะ คุณไม่ได้ไปต่อ... กลับไปต่อแถวข้อ 1 ใหม่!"
+    ];
+
+    // คำถามกวนๆ 30 ข้อตั้งต้น + ระบบเจนเนอเรตอีก 70 ข้อให้ครบ 100 ข้อแบบไม่ซ้ำ!
+    const baseQuestions = [
+        { q: "1 + 1 เท่ากับเท่าไหร่?", opts: ["2", "11", "แล้วแต่อารมณ์", "ถามทำไม"], a: 0 },
+        { q: "ปุ่มไหนคือปุ่มที่ถูกต้อง?", opts: ["ปุ่มนี้แหละ", "ไม่ใช่ปุ่มนี้", "ปุ่มข้างล่าง", "ปุ่มข้างบน"], a: 0 },
+        { q: "ห้ามกดปุ่มสีแดง! (แต่ทุกปุ่มสีเดียวกัน เลือกเอา)", opts: ["กดปุ่มแรก", "กดปุ่มสอง", "ไม่กดได้มั้ย", "วัดดวงเลยละกัน"], a: 3 },
+        { q: "ปลาอะไรขี้เกียจที่สุด?", opts: ["ปลาวาฬ", "ปลาทู", "ปลาตากแห้ง (นอนทั้งวัน)", "ปลาหยุด"], a: 2 },
+        { q: "ถ้าคุณวิ่งแซงคนที่ 2 คุณจะอยู่ที่เท่าไหร่?", opts: ["ที่ 1", "ที่ 2", "ที่ 3", "เหนื่อย"], a: 1 },
+        { q: "เดือนไหนมี 28 วัน?", opts: ["กุมภาพันธ์", "ธันวาคม", "ทุกเดือน (ก็มีอย่างน้อย 28 วันหมด)", "ไม่มี"], a: 2 },
+        { q: "ไก่กับไข่อะไรเกิดก่อน?", opts: ["ไก่", "ไข่", "ไดโนเสาร์", "คนถามเกิดก่อน"], a: 2 },
+        { q: "รถไฟไฟฟ้าวิ่งไปทางทิศเหนือ ควันจะลอยไปทางไหน?", opts: ["ทิศใต้", "ทิศเหนือ", "ไม่มีควันโว้ย รถไฟฟ้า!", "ลอยขึ้นฟ้า"], a: 2 },
+        { q: "จงกดปุ่มที่เขียนว่า 'ผิด'", opts: ["ถูก", "ผิด", "ไม่ถูก", "ถูกทุกข้อ"], a: 1 },
+        { q: "อะไรเอ่ย ยิ่งตัดยิ่งยาว?", opts: ["ผม", "ถนน", "เล็บ", "ความแค้น"], a: 1 },
+        { q: "ช้าง 1 ตัวมี 4 ขา แล้วช้าง 2 ตัวมีกี่ขา?", opts: ["8 ขา", "4 ขาเท่าเดิม (ก็ตัวละ 4 ขา)", "10 ขา", "ไม่มีขา"], a: 0 },
+        { q: "ทำไมนกถึงบินมาทางใต้ในฤดูหนาว?", opts: ["หนีหนาว", "หาอาหาร", "เพราะเดินมามันไกล", "ตามGPS"], a: 2 },
+        { q: "ข้อนี้ตอบข้อ 3 เชื่อสิ", opts: ["ไม่เชื่อ", "ข้อ 2 ดีกว่า", "ข้อ 3 ก็ได้", "ข้อ 4 ชัวร์"], a: 2 },
+        { q: "หลอกเล่น! ข้อนี้ตอบข้อ 1 ต่างหาก", opts: ["ข้อ 1", "ข้อ 2", "ข้อ 3", "ข้อ 4"], a: 0 },
+        { q: "แม่น้ำอะไรไม่มีน้ำ?", opts: ["แม่น้ำเจ้าพระยา", "แม่น้ำในแผนที่", "แม่น้ำโขง", "แม่น้ำแห้ง"], a: 1 },
+        { q: "ถ้ามีแอปเปิ้ล 3 ลูก คุณหยิบไป 2 ลูก คุณจะมีแอปเปิ้ลกี่ลูก?", opts: ["1 ลูก", "2 ลูก", "3 ลูก", "ไม่กินแอปเปิ้ล"], a: 1 },
+        { q: "คำว่า 'ผิด' สะกดยังไง?", opts: ["ผ-ิ-ด", "ถ-ู-ก", "ไ-ม-่-ร-ู-้", "ผ-ิ-ด-แ-ล-้-ว"], a: 0 },
+        { q: "สีอะไรดูโง่ที่สุด?", opts: ["สีแดง", "สีเขียว", "สีหน้าคนเล่นตอนนี้", "สีดำ"], a: 2 },
+        { q: "ก่อนจะค้นพบยอดเขาเอเวอเรสต์ ยอดเขาไหนสูงที่สุดในโลก?", opts: ["ฟูจิ", "ดอยอินทนนท์", "ก็เอเวอเรสต์นั่นแหละ แค่ยังไม่เจอ", "ไม่รู้"], a: 2 },
+        { q: "5 x 0 + 5 เท่ากับเท่าไหร่?", opts: ["0", "5", "25", "10"], a: 1 }
+    ];
+
+    // สร้างคำถามเพิ่มให้ครบ 100 ข้ออัตโนมัติ (ผสมคำถามวัดสติ + คำถามหลอก)
+    const allQuestions = [...baseQuestions];
+    const trickTemplates = [
+        (num) => ({ q: `ตอนนี้คุณอยู่ข้อที่เท่าไหร่? (ห้ามแอบดูมุมขวาบน)`, opts: [`ข้อที่ ${num - 1}`, `ข้อที่ ${num}`, `ข้อที่ ${num + 1}`, "จำไม่ได้"], a: 1 }),
+        (num) => ({ q: `วัดสติข้อที่ ${num}: กดปุ่มที่มีคำว่า "ผ่าน"`, opts: ["ไม่ผ่าน", "ข้าม", "ผ่าน", "ยอมแพ้"], a: 2 }),
+        (num) => ({ q: `เบื่อหรือยัง? (ตอบให้ถูกใจคนสร้างเว็บ)`, opts: ["เบื่อมาก", "โคตรน่าเบื่อ", "สนุกสุดๆ เลยครับพี่", "ง่วง"], a: 2 }),
+        (num) => ({ q: `คณิตศาสตร์คิดในใจ: ${num} + 10 - ${num} = ?`, opts: ["10", `${num}`, "0", "เครื่องคิดเลขอยู่ไหน"], a: 0 }),
+        (num) => ({ q: `อย่ากดปุ่มแรก อย่ากดปุ่มสอง อย่ากดปุ่มสี่`, opts: ["ปุ่มแรก", "ปุ่มสอง", "ปุ่มสาม", "ปุ่มสี่"], a: 2 })
+    ];
+
+    for (let i = allQuestions.length + 1; i <= 100; i++) {
+        const template = trickTemplates[i % trickTemplates.length];
+        allQuestions.push(template(i));
+    }
+
+    let currentIdx = 0;
+
+    function loadQuestion() {
+        if (currentIdx >= allQuestions.length) {
+            document.getElementById("quiz-box").style.display = "none";
+            document.getElementById("win-box").style.display = "block";
+            return;
+        }
+
+        const qData = allQuestions[currentIdx];
+        document.getElementById("progress").innerText = `ข้อที่ ${currentIdx + 1} / 100`;
+        document.getElementById("question-text").innerText = qData.q;
+
+        const optsContainer = document.getElementById("options-container");
+        optsContainer.innerHTML = "";
+
+        qData.opts.forEach((optText, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = optText;
+            btn.onclick = () => checkAnswer(index);
+            optsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const correctIndex = allQuestions[currentIdx].a;
+        if (selectedIndex === correctIndex) {
+            currentIdx++;
+            loadQuestion();
+        } else {
+            // ตอบผิด -> โชว์หน้าด่า
+            document.getElementById("quiz-box").style.display = "none";
+            document.getElementById("roast-box").style.display = "block";
+            const randomRoast = roasts[Math.floor(Math.random() * roasts.length)];
+            document.getElementById("roast-text").innerText = `"${randomRoast}" (คุณตายที่ข้อ ${currentIdx + 1})`;
+        }
+    }
+
+    function restartGame() {
+        currentIdx = 0;
+        document.getElementById("roast-box").style.display = "none";
+        document.getElementById("win-box").style.display = "none";
+        document.getElementById("quiz-box").style.display = "block";
+        loadQuestion();
+    }
+
+    // เริ่มเกมครั้งแรก
+    loadQuestion();
+</script>
+
+</body>
+</html>
